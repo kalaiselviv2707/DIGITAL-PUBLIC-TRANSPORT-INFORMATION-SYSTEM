@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Bus Tracking</title>
+
+<style>
+body {
+    background: #e5e5e5;
+    font-family: Arial;
+}
+
+.card {
+    width: 350px;
+    margin: auto;
+    margin-top: 30px;
+    background: #6e6e6e;
+    padding: 20px;
+    color: white;
+    border-radius: 5px;
+    text-align: center;
+}
+
+input, select, textarea {
+    width: 100%;
+    padding: 8px;
+    margin: 5px 0;
+}
+
+button {
+    padding: 8px 15px;
+    margin: 10px 0;
+    cursor: pointer;
+}
+
+.section {
+    margin-top: 20px;
+}
+
+.dot {
+    height: 10px;
+    width: 10px;
+    background: red;
+    border-radius: 50%;
+    display: inline-block;
+}
+</style>
+
+</head>
+
+<body>
+
+<div class="card">
+
+    <!-- USER -->
+    <input type="text" id="name" placeholder="Enter Name">
+
+    <!-- SOURCE -->
+    <select id="source">
+        <option>Chennai</option>
+        <option>Madurai</option>
+        <option>Coimbatore</option>
+        <option>Trichy</option>
+        <option>Dindigul</option>
+    </select>
+
+    <!-- DESTINATION -->
+    <select id="destination">
+        <option>Madurai</option>
+        <option>Chennai</option>
+        <option>Coimbatore</option>
+        <option>Trichy</option>
+        <option>Dindigul</option>
+    </select>
+
+    <!-- FIND BUS -->
+    <div class="section">
+        <h3>Find Bus</h3>
+        <button onclick="findBus()">Search</button>
+        <div id="busResult"></div>
+    </div>
+
+    <!-- TIMING -->
+    <div class="section">
+        <h3>Timing</h3>
+        <button onclick="showTiming()">Show Timing</button>
+        <div id="timingResult"></div>
+    </div>
+
+    <!-- DELAY -->
+    <div class="section">
+        <h3>Delay</h3>
+        <button onclick="showDelay()">Check Delay</button>
+        <div id="delayResult"></div>
+    </div>
+
+    <!-- FEEDBACK -->
+    <div class="section">
+        <textarea id="feedback" placeholder="Enter feedback"></textarea>
+        <button onclick="submitFeedback()">Submit Feedback</button>
+        <div id="feedbackList"></div>
+    </div>
+
+</div>
+
+<script>
+
+let currentBus = null;
+let feedbacks = [];
+
+let buses = [
+    {
+        source: "Chennai",
+        destination: "Madurai",
+        bus: "TN6145",
+        time: "6:00 AM",
+        arrival: "11:26 AM",
+        delay: 5
+    },
+    {
+        source: "Coimbatore",
+        destination: "Trichy",
+        bus: "TN4521",
+        time: "7:30 AM",
+        arrival: "11:00 AM",
+        delay: 2
+    },
+    {
+        source: "Chennai",
+        destination: "Coimbatore",
+        bus: "TN7788",
+        time: "9:00 PM",
+        arrival: "5:30 AM",
+        delay: 10
+    },
+    {
+        source: "Trichy",
+        destination: "Coimbatore",
+        bus: "TN3322",
+        time: "2:00 PM",
+        arrival: "6:30 PM",
+        delay: 0
+    }
+];
+// FIND BUS
+function findBus() {
+    let name = document.getElementById("name").value;
+    let source = document.getElementById("source").value;
+    let dest = document.getElementById("destination").value;
+
+    let result = document.getElementById("busResult");
+
+    let bus = buses.find(b => b.source === source && b.destination === dest);
+
+    if (bus) {
+        currentBus = bus;
+        result.innerHTML = `👤 ${name} | 🚌 ${bus.bus} | ${source} → ${dest}`;
+    } else {
+        currentBus = null;
+        result.innerHTML = `<span style="color:red;">❌ Bus Not Found</span>`;
+    }
+}
+
+// TIMING
+function showTiming() {
+    let result = document.getElementById("timingResult");
+
+    if (currentBus) {
+        result.innerHTML = `Arriving ${currentBus.arrival}`;
+    } else {
+        result.innerHTML = "No Bus Selected";
+    }
+}
+
+// DELAY
+function showDelay() {
+    let result = document.getElementById("delayResult");
+
+    if (currentBus) {
+        result.innerHTML = `<span class="dot"></span> Delayed by ${currentBus.delay} mins`;
+    } else {
+        result.innerHTML = "No Bus Selected";
+    }
+}
+
+// ✅ FEEDBACK → MongoDB save
+function submitFeedback() {
+    let name = document.getElementById("name").value;
+    let fb = document.getElementById("feedback").value;
+
+    if (fb === "") return;
+
+    fetch('/api/add_feedback/', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            name: name,
+            feedback: fb
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        console.log(data);
+        alert("Saved to MongoDB ✅");
+    });
+
+    // UI update
+    feedbacks.push({name, fb});
+
+    let list = document.getElementById("feedbackList");
+    list.innerHTML = "<h4>Feedback:</h4>";
+
+    feedbacks.forEach(f => {
+        list.innerHTML += `<p>👤 ${f.name} : ${f.fb}</p>`;
+    });
+
+    document.getElementById("feedback").value = "";
+}
+
+</script>
+
+</body>
+</html>
